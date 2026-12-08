@@ -133,8 +133,8 @@ Platform remains the only learner-visible path.
 
 ## Week and session visibility (post / remove)
 
-On the Weeks tab, staff select a week and use **Post week & publish**
-(`metadata.status` → `available`) or **Remove week & publish**
+On the Weeks tab, staff select a week and use **Make available**
+(`metadata.status` → `available`) or **Hide from learners**
 (`metadata.status` → `planned`). Remove does not delete curriculum objects.
 
 Inside the selected week, staff can post or remove individual sessions the
@@ -143,17 +143,14 @@ Learners can access a session only when the parent week and the session are
 both available. If the week is still planned, session posting is disabled:
 **Post the week before releasing individual sessions.**
 
-Each action (with a live administrator session) automatically:
-
-1. Opens a working copy when the current snapshot is Published/Superseded (or returns review states to Draft)
-2. Applies the visibility change
-3. Validates the package
-4. Auto-approves with notes such as `Week visibility: post <weekId>` or `Session visibility: post <sessionId>`
-5. Creates a new immutable Admin version (semver bump)
-6. Calls **Publish to Platform** (`admin_api.publish_curriculum`)
-
-There is no separate reveal API. The full Review → Approve → Publish immutable
-→ Publish to Platform path remains for normal curriculum edits.
+With a live administrator session, week and session visibility call
+server-authoritative RPCs (`admin_api.set_week_visibility` /
+`admin_api.set_session_visibility`). These mutate only the target entity’s
+`metadata.status` on the current published catalogue, bump a patch publication
+version, and do **not** require a content republish or marking-coverage pass.
+The full Review → Approve → Publish to Platform path remains for normal
+curriculum edits. Content publishes preserve existing week/session visibility
+statuses for overlapping ids.
 
 A snapshot that is already `platformPublicationState === published` cannot be
 sent again as-is. Post/Remove & publish creates the next working copy and

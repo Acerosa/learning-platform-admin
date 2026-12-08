@@ -57,6 +57,7 @@ import {
   updateAdminPassword,
   verifyAdminRecoveryTokenHash,
   setSessionVisibility as setSessionVisibilityRpc,
+  setWeekVisibility as setWeekVisibilityRpc,
   saveCurriculumDraft as saveCurriculumDraftRpc,
   loadCurrentCurriculumPackage as loadCurrentCurriculumPackageRpc,
   getCurriculumDraft as getCurriculumDraftRpc,
@@ -66,6 +67,7 @@ import {
   updateHub as updateHubRpc,
   type AdminSupabaseClient,
   type SessionVisibilityResult,
+  type WeekVisibilityResult,
 } from "../services/supabase-admin-service";
 import {
   markBootstrapCompleted,
@@ -155,6 +157,12 @@ interface AdminPortalContextValue {
     sessionId: string;
     status: "available" | "planned";
   }): Promise<SessionVisibilityResult>;
+  setWeekVisibility(input: {
+    hubCode: string;
+    courseKey: string;
+    weekId: string;
+    status: "available" | "planned";
+  }): Promise<WeekVisibilityResult>;
   saveCurriculumDraft(record: AuthoringDraft): Promise<CurriculumDraftSaveResult>;
   loadCurrentCurriculumPackage(hubCode: string, courseKey: string): Promise<CurrentCurriculumPackageRecord>;
   getCurriculumDraft(draftId: string): Promise<AuthoringDraft>;
@@ -876,6 +884,18 @@ export function AdminPortalProvider({ children }: { children: React.ReactNode })
     return result;
   }, [client, invalidateAndRefreshModules]);
 
+  const setWeekVisibility = useCallback(async (input: {
+    hubCode: string;
+    courseKey: string;
+    weekId: string;
+    status: "available" | "planned";
+  }) => {
+    if (!client) throw new AdminPublicationError("unavailable");
+    const result = await setWeekVisibilityRpc(client, input);
+    await invalidateAndRefreshModules(CURRICULUM_MUTATION_INVALIDATES);
+    return result;
+  }, [client, invalidateAndRefreshModules]);
+
   const saveCurriculumDraft = useCallback(async (record: AuthoringDraft) => {
     if (!client) throw new AdminPublicationError("unavailable");
     return saveCurriculumDraftRpc(client, record);
@@ -1065,6 +1085,7 @@ export function AdminPortalProvider({ children }: { children: React.ReactNode })
     updateHub,
     publishCurriculum,
     setSessionVisibility,
+    setWeekVisibility,
     saveCurriculumDraft,
     loadCurrentCurriculumPackage,
     getCurriculumDraft,
@@ -1073,7 +1094,7 @@ export function AdminPortalProvider({ children }: { children: React.ReactNode })
     callRpc,
     signOut,
     retry,
-  }), [callRpc, config, continueRecovery, data, dataSource, discardRemoteCurriculumDraft, ensureModuleData, getCurriculumDraft, loadCurrentCurriculumPackage, publishCurriculum, refreshModuleData, registerHub, requestMagicLink, requestPasswordReset, retry, reviewResponse, saveCurriculumDraft, setSessionVisibility, signIn, signOut, state, updateHub, updatePassword]);
+  }), [callRpc, config, continueRecovery, data, dataSource, discardRemoteCurriculumDraft, ensureModuleData, getCurriculumDraft, loadCurrentCurriculumPackage, publishCurriculum, refreshModuleData, registerHub, requestMagicLink, requestPasswordReset, retry, reviewResponse, saveCurriculumDraft, setSessionVisibility, setWeekVisibility, signIn, signOut, state, updateHub, updatePassword]);
 
   return (
     <AdminPortalContext.Provider value={value}>

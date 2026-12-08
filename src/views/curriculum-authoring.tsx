@@ -93,6 +93,11 @@ import {
   usesServerSessionVisibility,
 } from "../content/server-session-visibility";
 import {
+  applyServerWeekVisibilitySuccess,
+  usesServerWeekVisibility,
+  weekVisibilityRequest,
+} from "../content/server-week-visibility";
+import {
   displayedCatalogueVersion,
   isVisibilityDraftStale,
   resolveVisibilityPublishDraft,
@@ -193,6 +198,7 @@ export function CurriculumAuthoringPage({
   platformAvailable = false,
   onPublishToPlatform,
   onSetSessionVisibility,
+  onSetWeekVisibility,
   onSaveDraft,
   onLoadPublishedPackage,
   onLoadRemoteDrafts,
@@ -213,6 +219,20 @@ export function CurriculumAuthoringPage({
     previousPackageVersion: string;
     packageVersion: string;
     sessionId: string;
+    previousStatus: string;
+    status: string;
+    idempotent: boolean;
+  }>;
+  onSetWeekVisibility?: (input: {
+    hubCode: string;
+    courseKey: string;
+    weekId: string;
+    status: "available" | "planned";
+  }) => Promise<{
+    publicationId: string;
+    previousPackageVersion: string;
+    packageVersion: string;
+    weekId: string;
     previousStatus: string;
     status: string;
     idempotent: boolean;
@@ -465,7 +485,12 @@ export function CurriculumAuthoringPage({
     return recordsForContext(pool, selectedHubCode, selectedCourseKey);
   }, [draft, drafts, selectedCourseKey, selectedHubCode]);
   const contextMatches = draft.hubId === selectedHubCode && draft.courseKey === selectedCourseKey;
-  const visibilityPublishReady = canRunWeekVisibilityPublish(
+  const serverWeekVisibilityReady = usesServerWeekVisibility({
+    platformAvailable,
+    hasWeekVisibilityRpc: Boolean(onSetWeekVisibility),
+    hasPublishedPackageLoader: Boolean(onLoadPublishedPackage),
+  });
+  const visibilityPublishReady = serverWeekVisibilityReady || canRunWeekVisibilityPublish(
     draft,
     platformAvailable && Boolean(onPublishToPlatform),
     visibilityPublishBusy,
@@ -899,8 +924,8 @@ export function CurriculumAuthoringPage({
   }
 
   async function publishWeekVisibility(action: WeekVisibilityAction) {
-    if (!selectedVisibilityWeek || !onPublishToPlatform) {
-      setMessage("Post week & publish requires a live administrator session.");
+    if (!selectedVisibilityWeek) {
+      setMessage("Select a week first.");
       return;
     }
     const weekTitle = String(selectedVisibilityWeek.metadata.title || selectedVisibilityWeek.id);
@@ -908,6 +933,49 @@ export function CurriculumAuthoringPage({
       ? window.confirm(postWeekAndPublishConfirm(weekTitle))
       : window.confirm(removeWeekAndPublishConfirm(weekTitle));
     if (!confirmed) return;
+
+    if (usesServerWeekVisibility({
+      platformAvailable,
+      hasWeekVisibilityRpc: Boolean(onSetWeekVisibility),
+      hasPublishedPackageLoader: Boolean(onLoadPublishedPackage),
+    }) && onSetWeekVisibility && onLoadPublishedPackage) {
+      const priorDraft = draftRef.current;
+      const priorPreviewId = previewId;
+      setVisibilityPublishBusy(true);
+      try {
+        const result = await onSetWeekVisibility(weekVisibilityRequest({
+          hubCode: selectedHubCode,
+          courseKey: selectedCourseKey,
+          weekId: selectedVisibilityWeek.id,
+          action,
+        }));
+        const published = await onLoadPublishedPackage(selectedHubCode, selectedCourseKey);
+        const next = applyServerWeekVisibilitySuccess({
+          authoringDraft: priorDraft,
+          authoringRecords: drafts,
+          publishedPackage: published.package,
+          result,
+          actor,
+          action,
+          tab: tabRef.current,
+          previewId: priorPreviewId,
+        });
+        updateWeeksWorkspace(next.weeksWorkspace);
+        setDraft(next.activeDraft);
+        if (next.weekId) setVisibilityWeekId(next.weekId);
+        setMessage(next.message);
+      } catch (error) {
+        showError(error);
+      } finally {
+        setVisibilityPublishBusy(false);
+      }
+      return;
+    }
+
+    if (!onPublishToPlatform) {
+      setMessage("Post week & publish requires a live administrator session.");
+      return;
+    }
     await publishVisibilityChange("week", selectedVisibilityWeek.id, action);
   }
 
