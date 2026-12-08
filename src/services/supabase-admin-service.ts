@@ -549,6 +549,51 @@ export async function setSessionVisibility(
   };
 }
 
+export type WeekVisibilityResult = {
+  publicationId: string;
+  previousPackageVersion: string;
+  packageVersion: string;
+  weekId: string;
+  previousStatus: string;
+  status: string;
+  idempotent: boolean;
+};
+
+/** Server-authoritative week visibility. Does not send package JSON. */
+export async function setWeekVisibility(
+  client: AdminSupabaseClient,
+  input: {
+    hubCode: string;
+    courseKey: string;
+    weekId: string;
+    status: "available" | "planned";
+  },
+): Promise<WeekVisibilityResult> {
+  const { data, error } = await client
+    .schema("admin_api")
+    .rpc("set_week_visibility", {
+      p_hub_code: input.hubCode,
+      p_course_key: input.courseKey,
+      p_week_id: input.weekId,
+      p_status: input.status,
+    });
+
+  if (error || !Array.isArray(data) || !data[0]) {
+    throw new AdminPublicationError(publicationErrorCode(error));
+  }
+
+  const row = data[0] as AdminRow;
+  return {
+    publicationId: textValue(row.publication_id),
+    previousPackageVersion: textValue(row.previous_package_version),
+    packageVersion: textValue(row.package_version),
+    weekId: textValue(row.week_id),
+    previousStatus: textValue(row.previous_status),
+    status: textValue(row.status),
+    idempotent: booleanValue(row.idempotent),
+  };
+}
+
 export async function saveCurriculumDraft(
   client: AdminSupabaseClient,
   record: AuthoringDraft,

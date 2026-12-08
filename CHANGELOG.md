@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- Week visibility **Make available** / **Hide from learners** call
+  `admin_api.set_week_visibility` instead of a full curriculum republish, so
+  administrators can post and unpost weeks when marking coverage would block
+  `publish_curriculum`.
+
+
 All notable changes to the Learning Platform Administration Portal are recorded
 here.
 

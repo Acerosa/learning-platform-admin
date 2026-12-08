@@ -311,7 +311,7 @@ function legacyHeading(moduleId: AdminModuleId): string | undefined {
 }
 
 export function ModuleContent({ moduleId }: { moduleId: AdminModuleId }) {
-  const { data, session, dataSource, moduleCache, publishCurriculum, setSessionVisibility, saveCurriculumDraft, loadCurrentCurriculumPackage, getCurriculumDraft, registerHub, updateHub, reviewResponse, callRpc, bootstrapReady } = useAdminPortal();
+  const { data, session, dataSource, moduleCache, publishCurriculum, setSessionVisibility, setWeekVisibility, saveCurriculumDraft, loadCurrentCurriculumPackage, getCurriculumDraft, registerHub, updateHub, reviewResponse, callRpc, bootstrapReady } = useAdminPortal();
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
   const [registerOpen, setRegisterOpen] = useState(false);
   const [editingHub, setEditingHub] = useState<HubRecord | null>(null);
@@ -333,6 +333,7 @@ export function ModuleContent({ moduleId }: { moduleId: AdminModuleId }) {
       platformAvailable={dataSource.mode === "live" && dataSource.state === "ready"}
       onPublishToPlatform={publishCurriculum}
       onSetSessionVisibility={setSessionVisibility}
+      onSetWeekVisibility={setWeekVisibility}
       onSaveDraft={saveCurriculumDraft}
       onLoadPublishedPackage={async (hubCode, courseKey) => {
         const published = await loadCurrentCurriculumPackage(hubCode, courseKey);

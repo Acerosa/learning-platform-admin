@@ -12,12 +12,12 @@ export const REMOVE_WEEK_CONFIRM =
   "Learners will lose access until this week is posted again";
 
 export function postWeekAndPublishConfirm(weekTitle: string): string {
-  return `Post “${weekTitle}” as available and publish a new version to the platform for learners?`;
+  return `Make “${weekTitle}” available to learners now? This updates week visibility on the live catalogue without republishing curriculum content.`;
 }
 
 export function removeWeekAndPublishConfirm(weekTitle: string): string {
   void weekTitle;
-  return `${REMOVE_WEEK_CONFIRM}. This will publish a new version to the platform. Continue?`;
+  return `${REMOVE_WEEK_CONFIRM}. This updates week visibility on the live catalogue without republishing curriculum content. Continue?`;
 }
 export function isContentWeekStatus(value: string): value is ContentWeekStatus {
   return (CONTENT_WEEK_STATUSES as readonly string[]).includes(value);
