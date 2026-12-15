@@ -57,6 +57,7 @@ export const ADMIN_API_RPCS = Object.freeze({
   updateHub: "admin_api.update_hub",
   publishCurriculum: "admin_api.publish_curriculum",
   setSessionVisibility: "admin_api.set_session_visibility",
+  setWeekVisibility: "admin_api.set_week_visibility",
   saveCurriculumDraft: "admin_api.save_curriculum_draft",
   getCurriculumDraft: "admin_api.get_curriculum_draft",
   discardCurriculumDraft: "admin_api.discard_curriculum_draft",
